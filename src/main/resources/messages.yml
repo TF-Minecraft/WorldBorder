@@ -1,0 +1,25 @@
+approach:
+  type: warning
+  text: "<bold>Beware.</bold> <text>You feel that venturing any further would be perilous. <warning>Turn back while you still can."
+near:
+  type: info
+  channel: action_bar
+  text: "Your sense of <warning>unease</warning> grows stronger"
+grace:
+  type: danger
+  channel: action_bar
+  sound: none
+  text: "Turn back!<reset><bar><text>Safety lies <val>{route}</val><bar><val>{seconds}s</val><text> remaining"
+hurt:
+  type: danger
+  channel: action_bar
+  sound: none
+  text: "Mortal danger<reset><bar><text>Flee <val>{route}</val>"
+returning:
+  type: info
+  channel: action_bar
+  text: "<success>The dread eases</success><bar><val>{distance}</val> to safety"
+safe:
+  type: info
+  channel: action_bar
+  text: "You feel <success>safe</success> again"

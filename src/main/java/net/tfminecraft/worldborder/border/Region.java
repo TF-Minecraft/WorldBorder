@@ -39,10 +39,14 @@ public final class Region {
         BEYOND
     }
 
-    public Zone zoneAt(double x, double z, int graceInset) {
-        double dist = Math.min(
+    public double distance(double x, double z) {
+        return Math.min(
                 Math.min(x - minX, maxX - x),
                 Math.min(z - minZ, maxZ - z));
+    }
+
+    public Zone zoneAt(double x, double z, int graceInset) {
+        double dist = distance(x, z);
         if (dist < 0) {
             return outsideZone(-dist);
         }

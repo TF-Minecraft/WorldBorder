@@ -53,6 +53,7 @@ public class WorldBorder extends JavaPlugin {
 
     private void loadConfigs() {
         configLoader.load(new File(getDataFolder(), "config.yml"));
+        borderManager.loadMessages();
         getLogger().info("Loaded " + Cache.borders.size() + " world border(s).");
     }
 

@@ -64,7 +64,7 @@ class BorderManagerTest {
 
     @BeforeEach
     void setUp() {
-        Cache.tickIntervalTicks = 7;
+        Cache.tickIntervalTicks = 20;
         Cache.damage = 3.5;
         Cache.graceInset = 10;
         Cache.titleWarning = "Border warning";
@@ -110,8 +110,8 @@ class BorderManagerTest {
 
     @Test
     void startUsesConfiguredIntervalAndRestartCancelsPreviousTask() {
-        verify(scheduler).runTaskTimer(eq(plugin), any(Runnable.class), eq(7L), eq(7L));
-        verify(plugin.getLogger()).info("Border tick started (interval=7 ticks).");
+        verify(scheduler).runTaskTimer(eq(plugin), any(Runnable.class), eq(20L), eq(5L));
+        verify(plugin.getLogger()).info("Border tick started (interval=20 ticks).");
         assertNotNull(scheduledTick.get());
 
         BukkitTask previousTask = task;
@@ -120,7 +120,7 @@ class BorderManagerTest {
         manager.start();
 
         verify(previousTask).cancel();
-        verify(scheduler).runTaskTimer(eq(plugin), any(Runnable.class), eq(25L), eq(25L));
+        verify(scheduler).runTaskTimer(eq(plugin), any(Runnable.class), eq(25L), eq(5L));
         manager.stop();
         manager.stop();
         verify(task, times(1)).cancel();
@@ -129,20 +129,20 @@ class BorderManagerTest {
 
     @ParameterizedTest
     @EnumSource(value = GameMode.class, names = {"SURVIVAL", "ADVENTURE"})
-    void warningRepeatsUntilSafeAndOnlyResetsTitleOnce(GameMode mode) {
+    void warningDoesNotOverwriteTitles(GameMode mode) {
         Player player = playerAt(5, 50);
         when(player.getGameMode()).thenReturn(mode);
 
         tick();
         tick();
-        verify(player, times(2)).sendTitle("Border warning", "Return to safety", 0, 15, 0);
+        verify(player, never()).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
         verify(player, never()).resetTitle();
         verify(player, never()).damage(anyDouble());
 
         move(player, 50, 50);
         tick();
         tick();
-        verify(player, times(1)).resetTitle();
+        verify(player, never()).resetTitle();
         verify(player, never()).damage(anyDouble());
     }
 
@@ -155,15 +155,17 @@ class BorderManagerTest {
 
         move(player, 101, 50);
         tick();
-        verify(player).resetTitle();
-        verify(player).damage(3.5);
+        verify(player, never()).resetTitle();
+        verify(player, never()).damage(anyDouble());
+        advanceSecond(5);
+        verify(player).damage(0.875);
 
         Cache.damage = 0;
-        tick();
+        advanceSecond(1);
         Cache.damage = -2;
-        tick();
+        advanceSecond(1);
         verify(player, times(1)).damage(anyDouble());
-        verify(player, times(1)).resetTitle();
+        verify(player, never()).resetTitle();
     }
 
     @ParameterizedTest
@@ -176,8 +178,8 @@ class BorderManagerTest {
 
         tick();
         tick();
-        verify(player, times(1)).resetTitle();
-        verify(player, times(1)).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
+        verify(player, never()).resetTitle();
+        verify(player, never()).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
         verify(player, never()).damage(anyDouble());
     }
 
@@ -190,8 +192,8 @@ class BorderManagerTest {
 
         tick();
         tick();
-        verify(player, times(1)).resetTitle();
-        verify(player, times(1)).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
+        verify(player, never()).resetTitle();
+        verify(player, never()).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
         verify(player, never()).damage(anyDouble());
     }
 
@@ -209,7 +211,7 @@ class BorderManagerTest {
 
         tick();
         tick();
-        verify(player, times(1)).resetTitle();
+        verify(player, never()).resetTitle();
         verify(player, never()).damage(anyDouble());
     }
 
@@ -232,7 +234,7 @@ class BorderManagerTest {
         move(player, 50, 50);
         tick();
         verify(player, never()).resetTitle();
-        verify(player, times(1)).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
+        verify(player, never()).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
     }
 
     @Test
@@ -245,7 +247,7 @@ class BorderManagerTest {
 
         tick();
         verify(player, never()).resetTitle();
-        verify(player, times(1)).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
+        verify(player, never()).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
     }
 
     @Test
@@ -262,7 +264,8 @@ class BorderManagerTest {
         verify(dead, never()).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
         verify(dead, never()).resetTitle();
         verify(dead, never()).damage(anyDouble());
-        verify(alive).damage(3.5);
+        advanceSecond(5);
+        verify(alive).damage(0.875);
     }
 
     @Test
@@ -273,7 +276,9 @@ class BorderManagerTest {
 
         move(player, 120, 50);
         tick();
-        verify(player).damage(3.5);
+        verify(player, never()).damage(anyDouble());
+        advanceSecond(5);
+        verify(player).damage(0.875);
         verify(player, never()).setHealth(anyDouble());
 
         doAnswer(invocation -> {
@@ -284,7 +289,7 @@ class BorderManagerTest {
         tick();
         verify(player).setHealth(0);
         verify(player, times(1)).damage(anyDouble());
-        verify(player, times(1)).resetTitle();
+        verify(player, never()).resetTitle();
         verify(player, never()).teleport(any(Location.class));
     }
 
@@ -327,7 +332,7 @@ class BorderManagerTest {
         move(player, 50, 700);
         tick();
         tick();
-        verify(player, times(1)).resetTitle();
+        verify(player, never()).resetTitle();
         verify(player, never()).damage(anyDouble());
         verify(player, never()).setHealth(anyDouble());
     }
@@ -345,6 +350,64 @@ class BorderManagerTest {
         verify(creative, never()).setHealth(anyDouble());
     }
 
+    @Test
+    void approachNearCrossReturnAndMessageFailure() {
+        var messages = mock(net.tfminecraft.tlibs.feedback.PluginMessages.class);
+        manager.stop();
+        manager = new BorderManager(plugin, messages, true);
+        manager.start();
+        Player p = playerAt(40, 50);
+        tick();
+        move(p, 8, 50);
+        tick();
+        verify(messages).send(p, "approach", net.tfminecraft.tlibs.feedback.MessageType.WARNING);
+        verify(messages).send(p, "near", net.tfminecraft.tlibs.feedback.MessageType.INFO);
+        move(p, -10, 50);
+        tick();
+        org.mockito.Mockito.doThrow(new IllegalStateException()).when(messages)
+                .send(p, "safe", net.tfminecraft.tlibs.feedback.MessageType.INFO);
+        move(p, 1, 50);
+        tick();
+        verify(messages).send(p, "safe", net.tfminecraft.tlibs.feedback.MessageType.INFO);
+        var boat = mock(org.bukkit.entity.Boat.class);
+        when(boat.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(p.getVehicle()).thenReturn(boat);
+        tick();
+        tick();
+        verify(p, never()).damage(anyDouble());
+    }
+
+    @Test
+    void brokenVehicleLookupFallsBackWithoutDisablingEnforcement() {
+        manager.stop();
+        manager = new BorderManager(plugin, null, true);
+        manager.start();
+        Player p = playerAt(20, 50);
+        var mount = mock(org.bukkit.entity.Entity.class);
+        when(mount.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(p.getVehicle()).thenReturn(mount);
+        try (var bridge = mockStatic(VehicleInset.class)) {
+            bridge.when(() -> VehicleInset.resolve(p, Cache.graceInset)).thenThrow(new NoClassDefFoundError());
+            tick();
+            bridge.verify(() -> VehicleInset.resolve(p, Cache.graceInset));
+        }
+        move(p, -10, 50);
+        tick();
+        advanceSecond(5);
+        verify(p).damage(Cache.damage / 4);
+    }
+
+    @Test
+    void distantPlayersUseSlowScan() {
+        Cache.borders.put("overworld", new Region("overworld", 0, 1000, 0, 1000));
+        Player p = playerAt(500, 500);
+        advanceSecond(1);
+        verify(p, times(1)).getLocation();
+        move(p, 120, 500);
+        advanceSecond(1);
+        verify(p, times(5)).getLocation();
+    }
+
     private Player playerAt(double x, double z) {
         Player player = mock(Player.class);
         UUID id = UUID.randomUUID();
@@ -360,6 +423,10 @@ class BorderManagerTest {
 
     private void move(Player player, double x, double z) {
         when(player.getLocation()).thenReturn(new Location(world, x, 64, z));
+    }
+
+    private void advanceSecond(int seconds) {
+        for (int i = 0; i < seconds * 4; i++) tick();
     }
 
     private void tick() {

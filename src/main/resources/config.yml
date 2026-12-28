@@ -1,10 +1,12 @@
-# Border tick settings (used from Batch 3)
-tick-interval-ticks: 10
-damage: 8.0
-grace-inset: 20
-
-title-warning: "§cTurn back"
-subtitle-warning: "§cYou feel continuing further would be very dangerous..."
+# Outer scan and close-range check, in ticks. Damage always ticks once per second.
+tick-interval-ticks: 20
+near-interval-ticks: 5
+grace-inset: 32
+vehicle-inset: 64
+aircraft-inset: 128
+grace-seconds: 5
+# Health points per second at the third stage. Stages use 25%, 50%, 100%, 200%.
+damage: 4.0
 
 # Fastest a player can travel, in blocks per second. Only used to log a
 # warning when a lethal band is too narrow to be noticed between two border

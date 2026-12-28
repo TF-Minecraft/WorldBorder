@@ -57,8 +57,8 @@ class WorldBorderTest {
     void enablesWithBundledConfigAndCommand() {
         assertSame(plugin, WorldBorder.plugin);
         assertTrue(Files.isRegularFile(plugin.getDataFolder().toPath().resolve("config.yml")));
-        assertEquals(10, Cache.tickIntervalTicks);
-        assertEquals(8.0, Cache.damage);
+        assertEquals(20, Cache.tickIntervalTicks);
+        assertEquals(4.0, Cache.damage);
         assertNotNull(plugin.getCommand("worldborder").getExecutor());
         assertSame(plugin.getCommand("worldborder").getExecutor(),
                 plugin.getCommand("worldborder").getTabCompleter());

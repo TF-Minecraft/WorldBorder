@@ -16,6 +16,10 @@ public final class Cache {
 
     public static int tickIntervalTicks = 10;
     public static double damage = 8.0;
+    public static int nearInterval = 5;
+    public static int airInset = 128;
+    public static int vehicleInset = 64;
+    public static int graceTicks = 100;
     public static int graceInset = 20;
     public static String titleWarning = "§cTurn back";
     public static String subtitleWarning = "§cYou feel continuing further would be very dangerous...";

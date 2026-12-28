@@ -27,6 +27,10 @@ public final class ConfigLoader {
         Cache.tickIntervalTicks = Math.max(1, config.getInt("tick-interval-ticks", 10));
         Cache.damage = Math.max(0.0, config.getDouble("damage", 8.0));
         Cache.graceInset = Math.max(0, config.getInt("grace-inset", 20));
+        Cache.nearInterval = Math.clamp(config.getInt("near-interval-ticks", 5), 1, 5);
+        Cache.airInset = Math.max(0, config.getInt("aircraft-inset", 128));
+        Cache.vehicleInset = Math.max(0, config.getInt("vehicle-inset", 64));
+        Cache.graceTicks = Math.clamp(config.getInt("grace-seconds", 5), 0, 60) * 20;
         Cache.titleWarning = config.getString("title-warning", Cache.titleWarning);
         Cache.subtitleWarning = config.getString("subtitle-warning", Cache.subtitleWarning);
         Cache.maxTravelSpeed = Math.max(0.0, config.getDouble("max-travel-speed", 350.0));

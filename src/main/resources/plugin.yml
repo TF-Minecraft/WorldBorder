@@ -2,6 +2,8 @@ name: WorldBorder
 main: net.tfminecraft.worldborder.WorldBorder
 version: ${project.version}
 api-version: '1.21.10'
+depend: [TLibs]
+softdepend: [VehicleFramework]
 author: Drefvelin
 
 commands:

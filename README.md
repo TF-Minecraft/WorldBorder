@@ -9,8 +9,8 @@ Each covered world can have its own boundary, allowing the playable space to fol
 ## Features
 
 - **Per-world boundaries** — rectangular regions define the playable area in each covered world.
-- **Advance warnings** — on-screen titles alert players while they are still inside the border's warning zone.
-- **Out-of-bounds damage** — players beyond the region take repeated damage until they return.
+- **Advance warnings** — one chat warning on approach, followed by quiet action bars with directions and a countdown. Install TLibs 2.9.1 before enabling WorldBorder. It supplies the message styles. VehicleFramework is optional.
+- **Out-of-bounds damage** — after five seconds, damage increases every five seconds. Returning at least one block per second protects up to ten damage ticks per excursion. Stay inside for ten seconds to renew grace.
 - **Lethal buffer** — optionally, players further out are killed outright, and past the buffer nothing happens, so builds far from the map are safe for players teleported to them while no one can walk, ride or fly there, as long as the lethal band (buffer-width minus lethal-depth) is wider than a player can travel between two border checks. The plugin logs a warning on load when it is not. Respawn points inside the lethal band send players to the world spawn instead, and ender pearls, chorus fruit, Nether portals and End gateways cannot jump a player over the band.
 - **Gameplay-aware enforcement** — survival and adventure players are affected, with creative and spectator modes exempt.
 - **Staff bypass** — a permission allows authorized players to cross the boundary without warnings or damage.
@@ -25,7 +25,7 @@ Technical documentation is maintained in [TF-Minecraft/Docs](https://github.com/
 
 ## Tests and coverage
 
-Run `mvn clean verify` with Java 21. JUnit 5, Mockito and MockBukkit exercise
+Use Java 21 and install the pinned TLibs and VehicleFramework APIs as in the Build workflow before running `mvn clean verify`. JUnit 5, Mockito and MockBukkit exercise
 border zones, warnings, damage, permissions, configuration, commands and plugin
 lifecycle. No private plugin JARs are needed. Surefire writes test results to
 `target/surefire-reports/`; the Build workflow uploads them. These tests do not

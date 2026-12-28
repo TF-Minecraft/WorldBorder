@@ -4,14 +4,16 @@ import net.tfminecraft.worldborder.cache.Cache;
 
 /** All deadlines use server ticks. Crossing back and forth cannot renew the grace or retreat budget. */
 final class Journey {
-    final Region region;
-    java.util.UUID mount;
-    int inset;
+    Region region;
+    VehicleInset ride;
+    long nextLookup;
     double previous = Double.NaN;
     long expires, warnAfter, displayAfter, nextHit, resetAt;
     boolean armed = true;
     boolean outside;
     private long started = -1;
+    private long lastOutside;
+    private final long[] sampledAt = new long[20];
     private final double[] recent = new double[20];
     private int protectedSeconds;
     private boolean returning;
@@ -66,14 +68,23 @@ final class Journey {
             }
             outside = true;
             armed = false;
-            java.util.Arrays.fill(recent, depth);
+            java.util.Arrays.fill(sampledAt, Long.MIN_VALUE);
+        } else if (now - lastOutside > 20) {
+            // Time offline neither advances the damage stage nor renews grace.
+            long gap = now - lastOutside;
+            started += gap;
+            nextHit += gap;
+            java.util.Arrays.fill(sampledAt, Long.MIN_VALUE);
         }
+        lastOutside = now;
         int index = (int) (now % 20);
+        boolean fresh = sampledAt[index] == now - 20;
+        sampledAt[index] = now;
         double sampleDepth = recent[index];
         recent[index] = depth;
         if (now < nextHit) return 0;
         nextHit = now + 20;
-        returning = sampleDepth - depth >= 1 && protectedSeconds < 10;
+        returning = fresh && sampleDepth - depth >= 1 && protectedSeconds < 10;
         if (returning) {
             protectedSeconds++;
             return 0;

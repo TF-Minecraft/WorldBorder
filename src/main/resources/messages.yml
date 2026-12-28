@@ -16,10 +16,12 @@ hurt:
   sound: none
   text: "Mortal danger<reset><bar><text>Flee <val>{route}</val>"
 returning:
-  type: info
+  type: danger
   channel: action_bar
-  text: "<success>The dread eases</success><bar><val>{distance}</val> to safety"
+  sound: none
+  text: "<reset><text><success>The dread eases</success><bar><val>{distance}</val> to safety"
 safe:
-  type: info
+  type: danger
   channel: action_bar
-  text: "You feel <success>safe</success> again"
+  sound: none
+  text: "<reset><text>You feel <success>safe</success> again"

@@ -5,12 +5,11 @@ import net.tfminecraft.vehicleframework.VehicleFramework;
 import net.tfminecraft.worldborder.cache.Cache;
 
 /** Loaded only on servers running VehicleFramework, once per mount near the border. */
-final class VehicleInset {
-    private VehicleInset() {}
+record VehicleInset(int blocks, java.util.function.BiPredicate<Player, Boolean> passenger) {
 
-    static int resolve(Player player, int fallback) {
+    static VehicleInset resolve(Player player) {
         var vehicle = VehicleFramework.getVehicleManager().getByPassenger(player);
-        return vehicle == null ? fallback : forId(vehicle.getId());
+        return vehicle == null ? null : new VehicleInset(forId(vehicle.getId()), vehicle::isPassenger);
     }
 
     static int forId(String id) {

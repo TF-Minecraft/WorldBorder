@@ -38,6 +38,13 @@ class JourneyTest {
     }
 
     @Test
+    void noProtectionForStaleSampleAfterMissingACheck() {
+        for (int tick = 0; tick <= 100; tick += 5) trip.damage(tick, 45);
+        trip.damage(115, 40);
+        assertEquals(Cache.damage / 4, trip.damage(125, 40));
+    }
+
+    @Test
     void noProtectionForEarlierProgressIfStopped() {
         for (int tick = 0; tick < 100; tick += 5) trip.damage(tick, tick < 60 ? 45 : 20);
         assertEquals(Cache.damage / 4, trip.damage(100, 20));

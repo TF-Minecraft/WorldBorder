@@ -9,7 +9,7 @@ Each covered world can have its own boundary, allowing the playable space to fol
 ## Features
 
 - **Per-world boundaries** — rectangular regions define the playable area in each covered world.
-- **Advance warnings** — one chat warning on approach, followed by quiet action bars with directions and a countdown. TLibs 2.9.1 supplies the styles. VehicleFramework is optional.
+- **Advance warnings** — one chat warning on approach, followed by quiet action bars with directions and a countdown. Install TLibs 2.9.1 before enabling WorldBorder. It supplies the message styles. VehicleFramework is optional.
 - **Out-of-bounds damage** — after five seconds, damage increases every five seconds. Returning at least one block per second protects up to ten damage ticks per excursion. Stay inside for ten seconds to renew grace.
 - **Lethal buffer** — optionally, players further out are killed outright, and past the buffer nothing happens, so builds far from the map are safe for players teleported to them while no one can walk, ride or fly there, as long as the lethal band (buffer-width minus lethal-depth) is wider than a player can travel between two border checks. The plugin logs a warning on load when it is not. Respawn points inside the lethal band send players to the world spawn instead, and ender pearls, chorus fruit, Nether portals and End gateways cannot jump a player over the band.
 - **Gameplay-aware enforcement** — survival and adventure players are affected, with creative and spectator modes exempt.

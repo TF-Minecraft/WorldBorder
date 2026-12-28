@@ -52,7 +52,8 @@ public final class BorderManager {
     }
 
     public void start() {
-        stop();
+        if (task != null) task.cancel();
+        nearby.clear();
         long interval = Cache.tickIntervalTicks;
         step = cadence(Cache.tickIntervalTicks, Cache.nearInterval);
         nextScan = 0;
@@ -69,14 +70,13 @@ public final class BorderManager {
         nearby.clear();
     }
 
-    // Keep the existing legacy text representation, formatting, and exact-string comparisons.
     private void tick() {
         clock += step;
         if (clock >= nextScan) {
             nextScan = clock + Cache.tickIntervalTicks;
             nearby.clear();
             for (Player player : Bukkit.getOnlinePlayers()) check(player);
-            journeys.values().removeIf(trip -> clock >= trip.expires);
+            journeys.values().removeIf(trip -> !trip.outside && clock >= trip.expires);
         } else {
             var it = nearby.iterator();
             while (it.hasNext()) {
@@ -109,26 +109,31 @@ public final class BorderManager {
 
         Journey trip = journeys.get(id);
         int radius = Math.max(Cache.airInset, Math.max(Cache.vehicleInset, Cache.graceInset)) + 32;
-        if (distance > radius && (trip == null || trip.region != r ||
+        if (distance > radius && (trip == null ||
                 (!trip.outside && clock >= trip.warnAfter && clock >= trip.resetAt))) return false;
-        if (trip == null || trip.region != r) {
+        if (trip == null) {
             trip = new Journey(r);
             journeys.put(id, trip);
         }
+        if (trip.region != r) {
+            trip.region = r;
+            trip.previous = Double.NaN;
+        }
         trip.expires = clock + Math.max(200, Cache.tickIntervalTicks + 1);
         if (distance < 0) {
-            double damage = trip.damage(clock, -distance);
+            trip.ride = null;
+            double remaining = Math.hypot(x - Math.clamp(x, r.minX, r.maxX), z - Math.clamp(z, r.minZ, r.maxZ));
+            double damage = trip.damage(clock, remaining);
             if (damage > 0) player.damage(damage);
             String key = trip.status(clock);
             if (trip.display(key, clock)) {
-                send(player, key, key.equals("returning") ? MessageType.INFO : MessageType.DANGER,
+                send(player, key, MessageType.DANGER,
                         Arg.text("route", Journey.route(r, x, z)), Arg.text("seconds", trip.secondsLeft(clock)),
-                        Arg.text("distance", Journey.blocks(Math.hypot(x - Math.clamp(x, r.minX, r.maxX),
-                                z - Math.clamp(z, r.minZ, r.maxZ)))));
+                        Arg.text("distance", Journey.blocks(remaining)));
             }
         } else {
             boolean crossed = trip.inside(clock);
-            if (crossed) send(player, "safe", MessageType.INFO);
+            if (crossed) send(player, "safe", MessageType.DANGER);
             if (trip.approach(clock, distance, inset(player, trip))) send(player, "approach", MessageType.WARNING);
             if (!crossed && distance <= 24 && distance < trip.previous && trip.display("near", clock))
                 send(player, "near", MessageType.INFO);
@@ -138,25 +143,23 @@ public final class BorderManager {
     }
 
     private int inset(Player player, Journey trip) {
-        var mount = player.getVehicle();
-        UUID key = mount == null ? null : mount.getUniqueId();
-        if (key == null) {
-            trip.mount = null;
-            return Cache.graceInset;
-        }
-        if (!key.equals(trip.mount)) {
-            trip.mount = key;
-            trip.inset = mount instanceof Boat || mount instanceof Minecart ? Cache.vehicleInset : Cache.graceInset;
-            if (vehicles) {
-                try {
-                    trip.inset = VehicleInset.resolve(player, trip.inset);
-                } catch (RuntimeException | LinkageError error) {
-                    vehicles = false;
-                    plugin.getLogger().log(Level.WARNING, "VehicleFramework lookup failed", error);
+        if (vehicles) {
+            try {
+                // ModelEngine seats have no Bukkit vehicle. Check a known seat directly,
+                // and limit fleet scans for players on foot to one per second.
+                if (trip.ride != null && trip.ride.passenger().test(player, true)) return trip.ride.blocks();
+                if (trip.ride != null || clock >= trip.nextLookup) {
+                    trip.nextLookup = clock + 20;
+                    trip.ride = VehicleInset.resolve(player);
+                    if (trip.ride != null) return trip.ride.blocks();
                 }
+            } catch (RuntimeException | LinkageError error) {
+                vehicles = false;
+                plugin.getLogger().log(Level.WARNING, "VehicleFramework lookup failed", error);
             }
         }
-        return trip.inset;
+        var mount = player.getVehicle();
+        return mount instanceof Boat || mount instanceof Minecart ? Cache.vehicleInset : Cache.graceInset;
     }
 
     private void send(Player player, String key, MessageType type, Arg... args) {

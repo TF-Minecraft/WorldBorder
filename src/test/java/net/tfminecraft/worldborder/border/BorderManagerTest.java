@@ -177,7 +177,7 @@ class BorderManagerTest {
         move(player, -1, 50);
 
         tick();
-        tick();
+        advanceSecond(6);
         verify(player, never()).resetTitle();
         verify(player, never()).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
         verify(player, never()).damage(anyDouble());
@@ -191,7 +191,7 @@ class BorderManagerTest {
         move(player, 101, 50);
 
         tick();
-        tick();
+        advanceSecond(6);
         verify(player, never()).resetTitle();
         verify(player, never()).sendTitle(anyString(), anyString(), anyInt(), anyInt(), anyInt());
         verify(player, never()).damage(anyDouble());
@@ -210,7 +210,7 @@ class BorderManagerTest {
         move(player, 101, 50);
 
         tick();
-        tick();
+        advanceSecond(6);
         verify(player, never()).resetTitle();
         verify(player, never()).damage(anyDouble());
     }
@@ -365,10 +365,10 @@ class BorderManagerTest {
         move(p, -10, 50);
         tick();
         org.mockito.Mockito.doThrow(new IllegalStateException()).when(messages)
-                .send(p, "safe", net.tfminecraft.tlibs.feedback.MessageType.INFO);
+                .send(p, "safe", net.tfminecraft.tlibs.feedback.MessageType.DANGER);
         move(p, 1, 50);
         tick();
-        verify(messages).send(p, "safe", net.tfminecraft.tlibs.feedback.MessageType.INFO);
+        verify(messages).send(p, "safe", net.tfminecraft.tlibs.feedback.MessageType.DANGER);
         var boat = mock(org.bukkit.entity.Boat.class);
         when(boat.getUniqueId()).thenReturn(UUID.randomUUID());
         when(p.getVehicle()).thenReturn(boat);
@@ -383,18 +383,75 @@ class BorderManagerTest {
         manager = new BorderManager(plugin, null, true);
         manager.start();
         Player p = playerAt(20, 50);
-        var mount = mock(org.bukkit.entity.Entity.class);
-        when(mount.getUniqueId()).thenReturn(UUID.randomUUID());
-        when(p.getVehicle()).thenReturn(mount);
         try (var bridge = mockStatic(VehicleInset.class)) {
-            bridge.when(() -> VehicleInset.resolve(p, Cache.graceInset)).thenThrow(new NoClassDefFoundError());
+            bridge.when(() -> VehicleInset.resolve(p)).thenThrow(new NoClassDefFoundError());
             tick();
-            bridge.verify(() -> VehicleInset.resolve(p, Cache.graceInset));
+            bridge.verify(() -> VehicleInset.resolve(p));
         }
         move(p, -10, 50);
         tick();
         advanceSecond(5);
         verify(p).damage(Cache.damage / 4);
+    }
+
+    @Test
+    void virtualAircraftSeatIsCachedUntilDismountWithoutBukkitVehicle() {
+        Cache.borders.put("overworld", new Region("overworld", 0, 1000, 0, 1000));
+        var messages = mock(net.tfminecraft.tlibs.feedback.PluginMessages.class);
+        manager.stop();
+        manager = new BorderManager(plugin, messages, true);
+        manager.start();
+        Player p = playerAt(150, 500);
+        var seated = new java.util.concurrent.atomic.AtomicBoolean(true);
+        var ride = new VehicleInset(128, (player, all) -> seated.get() && player == p && all);
+        try (var bridge = mockStatic(VehicleInset.class)) {
+            bridge.when(() -> VehicleInset.resolve(p)).thenReturn(ride).thenReturn(null);
+            tick();
+            move(p, 127, 500);
+            advanceSecond(2);
+            verify(messages).send(p, "approach", net.tfminecraft.tlibs.feedback.MessageType.WARNING);
+            bridge.verify(() -> VehicleInset.resolve(p));
+            seated.set(false);
+            tick();
+            tick();
+            bridge.verify(() -> VehicleInset.resolve(p), times(2));
+        }
+    }
+
+    @Test
+    void offlineTimeDoesNotRenewGraceOrIncreaseDamage() {
+        Player p = playerAt(-10, 50);
+        tick();
+        advanceSecond(5);
+        verify(p).damage(Cache.damage / 4);
+        onlinePlayers.clear();
+        when(p.isOnline()).thenReturn(false);
+        advanceSecond(30);
+        onlinePlayers.add(p);
+        when(p.isOnline()).thenReturn(true);
+        advanceSecond(2);
+        verify(p, times(2)).damage(Cache.damage / 4);
+    }
+
+    @Test
+    void reloadingTheRegionDoesNotRenewGrace() {
+        Player p = playerAt(-10, 50);
+        tick();
+        advanceSecond(5);
+        Cache.borders.put("overworld", new Region("overworld", 0, 100, 0, 100));
+        manager.start();
+        advanceSecond(1);
+        verify(p, times(2)).damage(Cache.damage / 4);
+    }
+
+    @Test
+    void retreatAlongShorterCornerAxisStillCounts() {
+        Player p = playerAt(-11, -50);
+        tick();
+        advanceSecond(4);
+        move(p, 0, -50);
+        advanceSecond(1);
+        verify(p, never()).damage(anyDouble());
     }
 
     @Test

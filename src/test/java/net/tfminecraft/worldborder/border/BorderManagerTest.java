@@ -251,6 +251,20 @@ class BorderManagerTest {
     }
 
     @Test
+    void fatalBorderDamageEndsTheJourneyEvenOnImmediateRespawn() {
+        Player p = playerAt(-10, 50);
+        doAnswer(invocation -> {
+            when(p.isDead()).thenReturn(true);
+            return null;
+        }).when(p).damage(anyDouble());
+        tick();
+        advanceSecond(5);
+        when(p.isDead()).thenReturn(false);
+        advanceSecond(2);
+        verify(p).damage(Cache.damage / 4);
+    }
+
+    @Test
     void deadPlayersAreSkippedWithoutBorderChecksOrDamage() {
         Player dead = mock(Player.class);
         when(dead.isDead()).thenReturn(true);

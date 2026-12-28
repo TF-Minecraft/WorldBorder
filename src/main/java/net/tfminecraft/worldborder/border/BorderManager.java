@@ -92,20 +92,25 @@ public final class BorderManager {
     }
 
     private boolean checkNear(Player player) {
-        if (player.isDead() || !affects(player)) return false;
-        Region r = Cache.borderForWorld(player.getWorld().getName());
-        if (r == null) return false;
+        UUID id = player.getUniqueId();
+        Region r = player.isDead() || !affects(player) ? null : Cache.borderForWorld(player.getWorld().getName());
+        if (r == null) {
+            journeys.remove(id);
+            return false;
+        }
         Location loc = player.getLocation();
         double x = loc.getX(), z = loc.getZ();
         double distance = r.distance(x, z);
-        UUID id = player.getUniqueId();
         Region.Zone zone = r.zoneAt(x, z, Cache.graceInset);
         if (zone == Region.Zone.LETHAL) {
             journeys.remove(id);
             kill(player, r);
             return false;
         }
-        if (zone == Region.Zone.BEYOND) return false;
+        if (zone == Region.Zone.BEYOND) {
+            journeys.remove(id);
+            return false;
+        }
 
         Journey trip = journeys.get(id);
         int radius = Math.max(Cache.airInset, Math.max(Cache.vehicleInset, Cache.graceInset)) + 32;
@@ -124,7 +129,13 @@ public final class BorderManager {
             trip.ride = null;
             double remaining = Math.hypot(x - Math.clamp(x, r.minX, r.maxX), z - Math.clamp(z, r.minZ, r.maxZ));
             double damage = trip.damage(clock, remaining);
-            if (damage > 0) player.damage(damage);
+            if (damage > 0) {
+                player.damage(damage);
+                if (player.isDead()) {
+                    journeys.remove(id);
+                    return false;
+                }
+            }
             String key = trip.status(clock);
             if (trip.display(key, clock)) {
                 send(player, key, MessageType.DANGER,
